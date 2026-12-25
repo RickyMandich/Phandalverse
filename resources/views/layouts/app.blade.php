@@ -7,7 +7,11 @@
 
     <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ time() }}">
+    <link rel="icon" type="image/x-icon" href="{{ file_exists(public_path('build/icons/favicon.ico')) ? '/build/icons/favicon.ico' : '/favicon.ico' }}?v={{ time() }}">
+    @if (file_exists(public_path('build/icons/logo.svg')))
+        <link rel="apple-touch-icon" href="/build/icons/apple-touch-icon.png?v={{ time() }}">
+        <link rel="manifest" href="/build/icons/site.webmanifest?v={{ time() }}">
+    @endif
 
     <title>@yield('title', config('app.name'))</title>
 
@@ -30,7 +34,7 @@
         <nav class="navbar navbar-expand-md shadow-sm bg-secondary">
             <div class="container">
                 <a class="navbar-brand d-flex align-items-center" href="{{ route('index') }}">
-                    <img src="/favicon.ico?v={{ time() }}" alt="Logo" style="height: 1.5rem;" class="me-2">
+                    <img src="{{ file_exists(public_path('build/icons/logo.svg')) ? '/build/icons/android-chrome-192x192.png' : '/favicon.ico' }}?v={{ time() }}" alt="Logo" style="height: 3rem;" class="me-2">
                     {{ config('app.name', 'Laravel') }}
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
