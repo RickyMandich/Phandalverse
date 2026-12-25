@@ -47,5 +47,6 @@
 
 ## Logo Hexmire
 
+- [x] Simbolo ridisegnato in vettoriale (senza immagine incorporata)
 - [x] Simbolo SVG, cornice + simbolo composti nella build, icone e logo nella barra (`implementationPlan-V-logoHexmire.md`)
 - [ ] Verificare con una build Docker; dopo il deploy riavviare nginx se non rilegge la nuova configurazione

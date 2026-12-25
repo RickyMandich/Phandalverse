@@ -34,7 +34,7 @@
         <nav class="navbar navbar-expand-md shadow-sm bg-secondary">
             <div class="container">
                 <a class="navbar-brand d-flex align-items-center" href="{{ route('index') }}">
-                    <img src="{{ file_exists(public_path('build/icons/logo.svg')) ? '/build/icons/logo.svg' : '/favicon.ico' }}?v={{ time() }}" alt="Logo" style="height: 3rem;" class="me-2">
+                    <img src="{{ file_exists(public_path('build/icons/logo.svg')) ? '/build/icons/android-chrome-192x192.png' : '/favicon.ico' }}?v={{ time() }}" alt="Logo" style="height: 3rem;" class="me-2">
                     {{ config('app.name', 'Laravel') }}
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
