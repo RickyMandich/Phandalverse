@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+  <!-- Cornice Hexmire. Il simbolo del progetto va al posto dell'elemento id="mx-slot" (x, y, width, height). -->
+  <defs>
+    <linearGradient id="mx-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="116">
+      <stop offset="0" stop-color="#22c3f0"/>
+      <stop offset="0.55" stop-color="#3f6fd8"/>
+      <stop offset="1" stop-color="#b23cc0"/>
+    </linearGradient>
+  </defs>
+  <path d="M30 94L10 60L35 16H85L110 60L90 94" fill="none" stroke="url(#mx-gradient)" stroke-width="7" stroke-linejoin="miter"/>
+  <path d="M11.5 99.7H14.77L13.54 105.27H20.66L21.89 99.7H25.16L22.2 113H18.92L20.15 107.47H13.04L11.81 113H8.53ZM28.32 99.7H40.5L40.01 101.89H31.12L30.37 105.25H38.57L38.09 107.39H29.89L29.12 110.81H38.01L37.53 113H25.36ZM45.92 106.14 41.7 99.7H45.25L48.09 104.07L52.86 99.7H56.7L49.61 106.22L53.97 113H50.43L47.44 108.31L42.33 113H38.5ZM58.65 99.7H61.49L64.6 108.29H64.65L71.57 99.7H74.8L71.84 113H68.68L70.49 104.91H70.44L65.18 111.14H63.16L60.7 104.91H60.65L58.84 113H55.68ZM78.08 99.7H81.36L78.37 113H75.09ZM96.38 105.93 94.55 107.17 95.87 108.59 94.88 113H91.61L92.47 109.07L91.41 107.91H86.06L84.93 113H81.65L84.61 99.7H94.98L97.27 101.9ZM86.54 105.78H92.33L93.32 105.11L93.9 102.53L93.2 101.87H87.41ZM100.89 99.7H113.06L112.58 101.89H103.68L102.94 105.25H111.13L110.65 107.39H102.45L101.68 110.81H110.58L110.1 113H97.92Z" fill="url(#mx-gradient)"/>
+  <svg id="mx-slot" x="26" y="24" width="68" height="68"/>
+</svg>

@@ -477,3 +477,7 @@ Sul server `*.mandich.dev` il sito gira con `docker-compose.yml` (servizi `app` 
 
 ### 4. Gestione della Cartella `/Vault`
 La cartella `/Vault` contiene i diversi Vault Markdown e le risorse multimediali ed **esiste esclusivamente sul server di produzione** (non viene tracciata integralmente nel repository Git per ragioni di peso e riservatezza).
+
+## 🔷 Logo e icone
+
+Il logo del sito è la cornice Hexmire (`https://mandich.dev/main-logo.svg`) con dentro `public/icon.svg` (che incorpora `public/logo.jpg`). Lo stage `icon-builder` del `Dockerfile` scarica la cornice, la compone con `docker/icons/compose-logo.py` (riserva: `docker/icons/main-logo.svg`) e genera le icone, consegnate in `public/build/icons`. Header, apple-touch e manifest usano il logo composto, le favicon il solo simbolo. Build-arg: `LOGO_URL`, `LOGO_CACHEBUST`. Senza Docker restano `favicon.ico`. Per cambiare il disegno va aggiornato il contenuto di `public/icon.svg`.

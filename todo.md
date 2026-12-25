@@ -44,3 +44,8 @@
 ## dadi
 - [X] manca la possibilità di ritirare i singoli dadi
 - [X] far vedere tutti i dadi divisi in "generazioni"
+
+## Logo Hexmire
+
+- [x] Simbolo SVG, cornice + simbolo composti nella build, icone e logo nella barra (`implementationPlan-V-logoHexmire.md`)
+- [ ] Verificare con una build Docker; dopo il deploy riavviare nginx se non rilegge la nuova configurazione
