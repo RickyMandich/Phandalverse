@@ -7,7 +7,7 @@
 
     <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ time() }}">
+    <link rel="icon" type="image/x-icon" href="{{ file_exists(public_path('build/icons/favicon.ico')) ? '/build/icons/favicon.ico' : '/favicon.ico' }}?v={{ time() }}">
     @if (file_exists(public_path('build/icons/logo.svg')))
         <link rel="apple-touch-icon" href="/build/icons/apple-touch-icon.png?v={{ time() }}">
         <link rel="manifest" href="/build/icons/site.webmanifest?v={{ time() }}">
