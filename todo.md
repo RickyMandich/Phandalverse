@@ -56,3 +56,9 @@
 - [x] Immagine costruita su GitHub (ghcr.io) e scaricata dalla VM; push di soli `.md` senza deploy
 - [x] Email spedite dal servizio `worker`; rimossi `JobController`, middleware e rotta della coda
 - [ ] Sul server: controllare la tabella `jobs` e `APP_URL`, poi verificare il primo deploy e l'invio di un'email
+
+## Test e notifiche
+- [x] Test prima della build e notifiche Telegram di test e build
+- [x] Test riallineati al codice; corretto: gli errori di validazione per gli admin mostravano la pagina di debug 503
+- [ ] Sistemare `/admin/statistics`: la vista usa `$stats` che il controller non passa (test saltato)
+- [ ] Aggiungere i secret `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` e aggiornare `deploy-image.sh` sul server

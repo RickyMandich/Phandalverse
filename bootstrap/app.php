@@ -98,6 +98,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // ========== RENDERABLE: Debug differenziato per tipo utente ==========
         $exceptions->renderable(function (Throwable $e, $request) {
+            // un campo compilato male non è un errore del sito: Laravel deve rimandare al modulo con i messaggi
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                return null;
+            }
+
             $isAdmin = false;
             try {
                 $isAdmin = Auth::check() && Auth::user()?->isAdmin();
