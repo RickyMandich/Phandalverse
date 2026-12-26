@@ -51,3 +51,15 @@
 - [x] Simbolo SVG, cornice + simbolo composti nella build, icone e logo nella barra (`implementationPlan-V-logoHexmire.md`)
 - [ ] Verificare con una build Docker; dopo il deploy riavviare nginx se non rilegge la nuova configurazione
 - [x] Icona della scheda con il logo completo (cornice Hexmire + simbolo)
+
+## Deploy
+- [x] Immagine costruita su GitHub (ghcr.io) e scaricata dalla VM; push di soli `.md` senza deploy
+- [x] Email spedite dal servizio `worker`; rimossi `JobController`, middleware e rotta della coda
+- [ ] Sul server: controllare la tabella `jobs` e `APP_URL`, poi verificare il primo deploy e l'invio di un'email
+
+## Test e notifiche
+- [x] Test prima della build e notifiche Telegram di test e build
+- [x] Test riallineati al codice; corretto: gli errori di validazione per gli admin mostravano la pagina di debug 503
+- [x] `/admin/statistics` corretta: tabella, grafico del mese e pulsante «Dettagli»
+- [ ] Dopo il deploy controllare la pagina Statistiche nel browser (grafici e «Dettagli»)
+- [ ] Aggiungere i secret `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` e aggiornare `deploy-image.sh` sul server

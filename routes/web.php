@@ -4,7 +4,6 @@ use App\Http\Controllers\DmController;
 use App\Http\Controllers\VaultController;
 use App\Http\Controllers\LogsController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\JobController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\HomeController;
@@ -168,10 +167,6 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->group(functio
     // Test Mail
     Route::get('/test-mail', [AdminController::class, 'testMail'])->name('admin.test-mail');
 });
-
-// ========== JOB ROUTES ==========
-Route::get("/job/ProcessEmailQueue", [JobController::class, 'processEmailQueue'])
-    ->name("job.processEmailQueue");
 
 // ========== TELEGRAM BOT ROUTES ==========
 Route::post('/telegram/webhook', [TelegramBotController::class, 'webhook']);

@@ -67,12 +67,7 @@ class StatisticTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('admin.statistics'));
 
-        // Assuming middleware redirects to 403 or home, but based on AdminController it returns view errors.403
-        // Let's check status. If it returns the view, status is 200 but content contains 403 error.
-        // Wait, AdminController::checkAdmin returns view('errors.403').
-
-        $response->assertStatus(200);
-        $response->assertSee('403');
+        $response->assertForbidden();
     }
 
     /**
@@ -126,6 +121,39 @@ class StatisticTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.statistics.export.csv'));
 
         $response->assertStatus(200);
-        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+        $response->assertHeader('Content-Type', 'text/csv; charset=utf-8');
+    }
+
+    public function test_statistics_table_is_grouped_paginated_and_filtered(): void
+    {
+        $admin = User::factory()->create(['admin' => true]);
+        foreach (range(1, 25) as $i) {
+            Statistic::create(['ip_address' => "10.0.0.{$i}", 'url' => 'http://localhost/x', 'http_method' => 'GET']);
+        }
+
+        $this->actingAs($admin)->get(route('admin.statistics'))
+            ->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats->perPage() === 20 && $stats->total() >= 25);
+
+        $this->actingAs($admin)->get(route('admin.statistics', ['user_id' => $admin->id]))
+            ->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats->total() === 1);
+    }
+
+    public function test_details_return_only_the_requests_of_the_selected_row(): void
+    {
+        $admin = User::factory()->create(['admin' => true]);
+        Statistic::create(['ip_address' => '10.0.0.1', 'url' => 'http://localhost/ospite', 'http_method' => 'GET']);
+        Statistic::create(['ip_address' => '10.0.0.2', 'url' => 'http://localhost/altro-ip', 'http_method' => 'GET']);
+        Statistic::create(['user_id' => $admin->id, 'ip_address' => '10.0.0.1', 'url' => 'http://localhost/utente', 'http_method' => 'GET']);
+
+        // stesso formato dei campi datetime-local
+        $period = ['start_date' => now()->subDay()->format('Y-m-d\TH:i'), 'end_date' => now()->addMinute()->format('Y-m-d\TH:i')];
+
+        $this->actingAs($admin)
+            ->getJson(route('admin.statistics.details', ['user_id' => 'guest', 'ip_address' => '10.0.0.1'] + $period))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.url', 'http://localhost/ospite');
     }
 }

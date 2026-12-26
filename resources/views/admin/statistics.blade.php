@@ -143,7 +143,7 @@
                 </table>
             </div>
             <div class="card-footer bg-transparent border-0">
-                {{ $stats->links() }}
+                {{ $stats->links('pagination::bootstrap-5') }}
             </div>
         </div>
 
@@ -368,6 +368,10 @@
                             return;
                         }
 
+                        // URL e metodo arrivano dai visitatori: vanno inseriti come testo, non come HTML
+                        const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g,
+                            c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
                         data.forEach(item => {
                             const date = new Date(item.created_at).toLocaleString('it-IT');
 
@@ -384,10 +388,10 @@
                             const row = `
                                                 <tr>
                                                     <td>${date}</td>
-                                                    <td><span class="badge ${methodClass}">${item.http_method}</span></td>
-                                                    <td><span class="${statusClass} fw-bold">${item.response_status}</span></td>
-                                                    <td>${item.response_time}</td>
-                                                    <td class="text-break"><small>${item.url}</small></td>
+                                                    <td><span class="badge ${methodClass}">${escapeHtml(item.http_method)}</span></td>
+                                                    <td><span class="${statusClass} fw-bold">${escapeHtml(item.response_status)}</span></td>
+                                                    <td>${escapeHtml(item.response_time)}</td>
+                                                    <td class="text-break"><small>${escapeHtml(item.url)}</small></td>
                                                 </tr>
                                             `;
                             detailsTableBody.innerHTML += row;

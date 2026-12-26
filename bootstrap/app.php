@@ -32,10 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'master_utils' => \App\Http\Middleware\MasterUtilsMiddleware::class,
         ]);
 
-        // Aggiungi middleware per tracciare statistiche e processare la coda email
+        // Aggiungi middleware per tracciare statistiche
         $middleware->web(append: [
             \App\Http\Middleware\TrackStatistics::class,
-            \App\Http\Middleware\ProcessEmailQueueMiddleware::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [
@@ -99,6 +98,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // ========== RENDERABLE: Debug differenziato per tipo utente ==========
         $exceptions->renderable(function (Throwable $e, $request) {
+            // un campo compilato male non è un errore del sito: Laravel deve rimandare al modulo con i messaggi
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                return null;
+            }
+
             $isAdmin = false;
             try {
                 $isAdmin = Auth::check() && Auth::user()?->isAdmin();

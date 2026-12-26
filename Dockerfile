@@ -9,7 +9,10 @@ COPY public/ ./public/
 RUN npm run build
 
 # --- Stage 2: dipendenze PHP con Composer ---
-FROM composer:2 AS composer-builder
+# Stessa immagine PHP dello stage finale: "composer:2" porta un PHP proprio, che può cambiare versione
+# senza preavviso e non soddisfare più il composer.lock. Composer viene copiato come binario.
+FROM php:8.2-fpm-alpine AS composer-builder
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
