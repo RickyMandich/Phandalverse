@@ -8,6 +8,7 @@ use App\Models\SystemError;
 use App\Models\User;
 use App\Services\AccessControlService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -555,12 +556,24 @@ class AdminController extends Controller
     // ========== STATISTICHE ==========
 
     /**
+     * Periodo richiesto dai filtri (i campi datetime-local mandano "2026-12-26T10:30"), di default gli ultimi 7 giorni.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function statisticsPeriod(Request $request): array
+    {
+        $start = $request->filled('start_date') ? Carbon::parse($request->input('start_date')) : now()->subDays(7)->startOfDay();
+        $end = $request->filled('end_date') ? Carbon::parse($request->input('end_date'))->endOfMinute() : now()->endOfDay();
+
+        return [$start->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s')];
+    }
+
+    /**
      * Display statistics page
      */
     public function statistics(Request $request)
     {
-        $startDate = $request->input('start_date', now()->subDays(7)->startOfDay()->format('Y-m-d H:i:s'));
-        $endDate = $request->input('end_date', now()->endOfDay()->format('Y-m-d H:i:s'));
+        [$startDate, $endDate] = $this->statisticsPeriod($request);
 
         $baseQuery = \App\Models\Statistic::query()
             ->whereBetween('created_at', [$startDate, $endDate]);
@@ -602,6 +615,15 @@ class AdminController extends Controller
             ->limit(10)
             ->get();
 
+        $monthDistribution = \App\Models\Statistic::query()
+            ->where('statistics.created_at', '>=', $monthStart)
+            ->selectRaw('COALESCE(users.name, statistics.ip_address) as label, COUNT(*) as count')
+            ->leftJoin('users', 'statistics.user_id', '=', 'users.id')
+            ->groupBy('label')
+            ->orderByDesc('count')
+            ->limit(10)
+            ->get();
+
         $topPages = (clone $baseQuery)
             ->selectRaw('url, COUNT(*) as count, AVG(response_time) as avg_time')
             ->groupBy('url')
@@ -609,9 +631,16 @@ class AdminController extends Controller
             ->limit(10)
             ->get();
 
+        $stats = \App\Models\Statistic::getGroupedByUserAndIp($startDate, $endDate)
+            ->when($request->user_id, fn ($query, $userId) => $query->where('user_id', $userId))
+            ->with('user')
+            ->paginate(20)
+            ->withQueryString();
+
         $users = User::orderBy('name')->get();
 
         return view('admin.statistics', compact(
+            'stats',
             'totalVisits',
             'uniqueVisitors',
             'uniqueIPs',
@@ -619,6 +648,7 @@ class AdminController extends Controller
             'weekTrends',
             'monthTrends',
             'weekDistribution',
+            'monthDistribution',
             'topPages',
             'users',
             'startDate',
@@ -739,20 +769,23 @@ class AdminController extends Controller
             return $response;
         }
 
-        $query = \App\Models\Statistic::with('user')->orderBy('created_at', 'desc');
+        // chiamata dal pulsante "Dettagli": le richieste di una riga (utente o ospite + IP) nel periodo scelto
+        [$startDate, $endDate] = $this->statisticsPeriod($request);
+        $userId = $request->input('user_id');
 
-        if ($request->has('user_id') && $request->user_id) {
-            $query->where('user_id', $request->user_id);
-        }
-
-        if ($request->has('url') && $request->url) {
-            $query->where('url', 'like', "%{$request->url}%");
-        }
-
-        $statistics = $query->paginate(50);
-        $users = User::orderBy('name')->get();
-
-        return view('admin.statistics-details', compact('statistics', 'users'));
+        return response()->json(
+            \App\Models\Statistic::query()
+                ->whereBetween('created_at', [$startDate, $endDate])
+                ->where('ip_address', $request->input('ip_address'))
+                ->when(
+                    $userId === 'guest',
+                    fn ($query) => $query->whereNull('user_id'),
+                    fn ($query) => $query->where('user_id', $userId)
+                )
+                ->latest()
+                ->limit(200)
+                ->get(['created_at', 'http_method', 'response_status', 'response_time', 'url'])
+        );
     }
 
     // ========== DATABASE ==========

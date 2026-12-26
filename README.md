@@ -483,4 +483,4 @@ Il logo del sito è la cornice personale (`https://mandich.dev/main-logo.svg`) c
 - `test` e `build` mandano su Telegram inizio, successo ed errore con `.github/notify.sh`. Servono i secret della repo `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` (senza, i messaggi vengono saltati).
 - Le notifiche del deploy (inizio, riuscito, fallito con vecchia versione online, sito down) le manda `~/scripts/deploy-image.sh` sul server, che legge `~/scripts/telegram.env`.
 - I test usano SQLite: le funzioni MariaDB usate dalle statistiche sono definite in `tests/TestCase.php`.
-- Bug noto: la pagina `/admin/statistics` va in errore (`$stats` non passato dalla vista al controller); il relativo test è saltato.
+- `/admin/statistics`: tabella raggruppata per utente e IP (20 righe per pagina); il pulsante «Dettagli» legge in JSON da `/admin/statistics/details` (ultime 200 richieste della riga nel periodo).

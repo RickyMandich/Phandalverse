@@ -50,8 +50,6 @@ class StatisticTest extends TestCase
      */
     public function test_admin_can_view_statistics(): void
     {
-        $this->markTestSkipped('Bug noto: admin/statistics.blade.php usa $stats, che AdminController::statistics() non passa.');
-
         $admin = User::factory()->create(['admin' => true]);
 
         $response = $this->actingAs($admin)->get(route('admin.statistics'));
@@ -124,5 +122,38 @@ class StatisticTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'text/csv; charset=utf-8');
+    }
+
+    public function test_statistics_table_is_grouped_paginated_and_filtered(): void
+    {
+        $admin = User::factory()->create(['admin' => true]);
+        foreach (range(1, 25) as $i) {
+            Statistic::create(['ip_address' => "10.0.0.{$i}", 'url' => 'http://localhost/x', 'http_method' => 'GET']);
+        }
+
+        $this->actingAs($admin)->get(route('admin.statistics'))
+            ->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats->perPage() === 20 && $stats->total() >= 25);
+
+        $this->actingAs($admin)->get(route('admin.statistics', ['user_id' => $admin->id]))
+            ->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats->total() === 1);
+    }
+
+    public function test_details_return_only_the_requests_of_the_selected_row(): void
+    {
+        $admin = User::factory()->create(['admin' => true]);
+        Statistic::create(['ip_address' => '10.0.0.1', 'url' => 'http://localhost/ospite', 'http_method' => 'GET']);
+        Statistic::create(['ip_address' => '10.0.0.2', 'url' => 'http://localhost/altro-ip', 'http_method' => 'GET']);
+        Statistic::create(['user_id' => $admin->id, 'ip_address' => '10.0.0.1', 'url' => 'http://localhost/utente', 'http_method' => 'GET']);
+
+        // stesso formato dei campi datetime-local
+        $period = ['start_date' => now()->subDay()->format('Y-m-d\TH:i'), 'end_date' => now()->addMinute()->format('Y-m-d\TH:i')];
+
+        $this->actingAs($admin)
+            ->getJson(route('admin.statistics.details', ['user_id' => 'guest', 'ip_address' => '10.0.0.1'] + $period))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.url', 'http://localhost/ospite');
     }
 }

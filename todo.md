@@ -60,5 +60,6 @@
 ## Test e notifiche
 - [x] Test prima della build e notifiche Telegram di test e build
 - [x] Test riallineati al codice; corretto: gli errori di validazione per gli admin mostravano la pagina di debug 503
-- [ ] Sistemare `/admin/statistics`: la vista usa `$stats` che il controller non passa (test saltato)
+- [x] `/admin/statistics` corretta: tabella, grafico del mese e pulsante «Dettagli»
+- [ ] Dopo il deploy controllare la pagina Statistiche nel browser (grafici e «Dettagli»)
 - [ ] Aggiungere i secret `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` e aggiornare `deploy-image.sh` sul server
