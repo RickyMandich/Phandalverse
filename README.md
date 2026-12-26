@@ -27,7 +27,7 @@ Questa documentazione fornisce una panoramica completa sull'architettura, le sce
    - [Import Stat-Block da Materiale](#import-stat-block-da-materiale)
    - [Player Live View (`/dm/player/{share_code}`)](#player-live-view-dmplayershare_code)
 6. [👤 Sistema di Autenticazione, Ruoli e Profilo Utente](#-sistema-di-autenticazione-ruoli-e-profilo-utente)
-7. [✈️ Coda Email Asincrona (Fire-and-Forget su Hosting Limiti)](#%EF%B8%8F-coda-email-asincrona-fire-and-forget-su-hosting-limiti)
+7. [✈️ Coda Email Asincrona](#%EF%B8%8F-coda-email-asincrona)
 8. [🤖 Integrazione Telegram Bot & Notifiche Multi-Campagna](#-integrazione-telegram-bot--notifiche-multi-campagna)
 9. [🛠️ Pannello di Amministrazione (`/admin`)](#%EF%B8%8F-pannello-di-amministrazione-admin)
 10. [🪵 Sistema di Logging Personalizzato (`CustomLogger`)](#-sistema-di-logging-personalizzato-customlogger)
@@ -42,7 +42,7 @@ Phandalverse nasce con un'idea di fondo chiara: **trasformare i Vault di Obsidia
 ### Concetti Chiave:
 - **Obsidian come Single Source of Truth**: L'enciclopedia del mondo di gioco è scritta in Markdown e posizionata sul server nella cartella `/Vault/{folder_name}` per ciascuna campagna. L'applicazione web la trasforma in pagine HTML consultabili con supporto a Wikilink, Graph View, visualizzazione immagini, changelog delle versioni e permessi differenziati.
 - **Multi-Campagna su Singolo Dominio**: Permette la coesistenza di più campagne/mondi narrativi su un unico dominio (`phandalverse.mandich.dev`), ciascuno isolato nella propria sottocartella, con gruppi di accesso dedicati, assegnazione utenti e notifiche Telegram indipendenti.
-- **Supporto ad Hosting Condivisi (Altervista)**: Il sistema è progettato per funzionare senza demoni CLI sempre attivi (`php artisan queue:work` o SMTP dedicati). La coda email, le notifiche e la gestione log utilizzano meccanismi *fire-and-forget* via socket/cURL interni e middleware parassita.
+- **Coda email**: le email sono job nella tabella `jobs`, spediti dal servizio `worker` (`php artisan queue:work`).
 - **Workflow Diretto in Produzione via FTP**: Gli aggiornamenti sul server di produzione vengono distribuiti tramite script FTP automatizzati basati su Git (`bash/`).
 
 ---
@@ -63,7 +63,6 @@ phandalverse/
 │   │   │   ├── VaultController.php  # Rendering note, albero, grafo interattivo, API raw per campagna + varianti pubbliche per Materiali
 │   │   │   ├── TelegramBotController.php # Webhook telegram, comandi, notifiche multi-campagna
 │   │   │   ├── TelegramLinkController.php # Conferma web dei token /link (account personale o gruppo↔campagna)
-│   │   │   ├── JobController.php    # Processore asincrono della coda email
 │   │   │   ├── ReportController.php # Segnalazioni utenti
 │   │   │   └── ChangelogController.php # Visualizzazione versioni del vault per campagna
 │   │   └── Middleware/
@@ -308,26 +307,21 @@ Il sistema si basa su Laravel Auth con un modello esteso [`App\Models\User`](fil
 
 ---
 
-## ✈️ Coda Email Asincrona (Fire-and-Forget su Hosting Limiti)
-
-Sugli hosting condivisi (come Altervista), non è possibile eseguire il comando CLI `php artisan queue:work` in background. Per superare questa limitazione senza rallentare l'esperienza dell'utente, Phandalverse adotta un sistema di **Coda Email Asincrona Fire-and-Forget**:
+## ✈️ Coda Email Asincrona
 
 ```
-[Azione Utente] 
-       │
-       ▼
-[EmailQueueService::queue()] ──► Inserisce Job nella tabella 'jobs' del DB
-       │
-       ├─► [Trigger 1: JobController::fireAndForgetGet()] 
-       │      Apre un socket/cURL non bloccante verso /job/ProcessEmailQueue?token=...
-       │      senza attendere la risposta HTTP.
-       │
-       └─► [Trigger 2: ProcessEmailQueueMiddleware]
-              Processa 1 job al termine di una qualsiasi richiesta HTTP normale come fallback.
+[Azione Utente] ──► EmailQueueService::queue() ──► job `SendQueuedEmail` nella tabella `jobs` (coda `emails`)
+                                                        │
+                                                        ▼
+                                    servizio `worker`: php artisan queue:work --queue=emails,default
 ```
 
-- **`EmailQueueService`**: Gestisce l'accodamento delle mail (es. verifica account, notifiche admin, reset password).
-- **`JobController@processEmailQueue`**: Endpoint protetto da `JOB_TOKEN` per l'elaborazione dei job in coda con rate limiting.
+- L'email parte appena entra in coda (il worker controlla la tabella ogni pochi secondi); le richieste web non spediscono nulla.
+- La coda `default` serve ai mailable `ShouldQueue` (es. `MasterRequestNotification`), che si riaccodano lì.
+- Il worker non ha una richiesta web: i link nelle email costruiti durante l'invio usano `APP_URL` del `.env`.
+- Il worker legge il codice all'avvio: dopo una modifica va riavviato (`docker compose restart worker`; il deploy ricrea il container quando cambia l'immagine). Si riavvia anche da solo ogni ora (`--max-time=3600`).
+- Log: `docker compose logs worker`; job falliti: tabella `failed_jobs` (un solo tentativo per job).
+- In locale `composer run dev` avvia anche il listener delle due code.
 
 ---
 
@@ -467,12 +461,13 @@ ALTER TABLE `telegram_subscribers` ADD CONSTRAINT `telegram_subscribers_campaign
 ```
 
 ### 3. Deploy Docker (VM Oracle + Traefik) e Asset Vite
-Sul server `*.mandich.dev` il sito gira con `docker-compose.yml` (servizi `app` PHP-FPM, `nginx`, `db`, dietro Traefik sulla rete esterna `proxy`).
+Sul server `*.mandich.dev` il sito gira con `docker-compose.yml` (servizi `app` PHP-FPM, `worker`, `nginx`, `db`, dietro Traefik sulla rete esterna `proxy`).
 
 - Gli asset frontend (`public/build`, generati da `npm run build` nello stage `node-builder` del `Dockerfile`) **non sono nel repo** e **non esistono nella cartella `./public` dell'host** che nginx monta in sola lettura.
 - Per questo la build viene copiata nell'immagine in `/opt/build-seed`, e `docker/entrypoint.sh` la ricopia a ogni avvio del container `app` nel volume nominato `build_assets` (montato in `/var/www/html/public/build` sia in `app` che, in sola lettura, in `nginx`). Il volume viene svuotato prima della copia, quindi i file hashati delle build precedenti non si accumulano.
 - `docker/nginx/default.conf` ha una `location ^~ /build/` con `try_files $uri =404`: un asset mancante restituisce un vero 404. Senza questa regola il fallback `/index.php` farebbe rispondere Laravel con una pagina HTML, e il browser segnalerebbe un errore di MIME type (`text/html`) sul CSS/JS.
-- Aggiornare il sito: `cd ~/sites/phandalverse && git pull && docker compose up -d --build`.
+- **Deploy.** Il push su `laravel` lancia `.github/workflows/deploy.yml`: il job `build` compila l'immagine su GitHub e la pubblica su `ghcr.io/rickymandich/phandalverse` (tag `laravel` e `sha-<commit>`); il job `deploy` esegue via SSH (secret `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`) `/home/ubuntu/scripts/deploy-image.sh phandalverse laravel` (lo script vive sul server, non nel repository). La VM non compila nulla: fa `git pull`, scarica l'immagine, `up -d` ed esegue gli hook in `deploy/` (`pre-deploy.sh`: cartella `public/build` e permesso del database per il worker; `post-deploy.sh`: `migrate --force`, riavvio di nginx). I push che toccano solo file `.md` non fanno deploy. Se il nuovo container non diventa sano, l'immagine precedente resta disponibile con il tag `:previous`. Lo script non invia notifiche Telegram. Build a mano sul server, in emergenza: `docker compose build && docker compose up -d`. Le migrazioni sono quindi automatiche su questa VM.
+- Il `worker` salta l'entrypoint e gira come `www-data`, con IP `172.21.0.11`; l'utente del database è autorizzato per `172.21.0.%`.
 - Diagnosi errori di stile/script: `curl -I https://phandalverse.mandich.dev/build/assets/<file>` deve dare `200` e `content-type: text/css` (o `text/javascript`).
 
 ### 4. Gestione della Cartella `/Vault`

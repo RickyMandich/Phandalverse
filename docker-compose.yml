@@ -1,6 +1,7 @@
 services:
   app:
     build: .
+    image: ghcr.io/rickymandich/phandalverse:laravel
     container_name: phandalverse_app
     restart: unless-stopped
     volumes:
@@ -59,6 +60,32 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+
+  # Invia le email appena entrano in coda. Un solo processo, senza supervisord: se esce (--max-time) lo
+  # rilancia Docker. L'entrypoint dell'app è saltato: permessi e asset li sistema già il servizio app.
+  worker:
+    image: ghcr.io/rickymandich/phandalverse:laravel
+    container_name: phandalverse_worker
+    restart: unless-stopped
+    user: www-data
+    entrypoint: ["docker-php-entrypoint"]
+    command: ["php", "artisan", "queue:work", "--queue=emails,default", "--tries=1", "--max-time=3600"]
+    volumes:
+      - ./storage:/var/www/html/storage
+      - ./.env:/var/www/html/.env:ro
+    environment:
+      - DB_HOST=db
+      - DB_DATABASE=my_phandalverse
+      - DB_USERNAME=phandalverse
+      - DB_PASSWORD=
+    networks:
+      internal:
+        ipv4_address: 172.21.0.11
+    depends_on:
+      app:
+        condition: service_started
+      db:
+        condition: service_healthy
 
 networks:
   internal:

@@ -38,47 +38,10 @@ class EmailQueueService
 
             dispatch($job);
 
-            // CRUCIALE: Avvia il processore fire-and-forget
-            self::triggerQueueProcessor();
-
             EmailLogService::logQueue("Email accodata per: {$to}");
 
         } catch (\Exception $e) {
             EmailLogService::logError('Email Queue', $e, ['to' => $to]);
-        }
-    }
-
-    /**
-     * Avvia il processore coda email via fire-and-forget (HTTP Loopback)
-     * NOTA: Su Altervista questo metodo spesso fallisce (403 Proxy).
-     * Il sistema ora si affida principalmente al ProcessEmailQueueMiddleware 
-     * che elabora i job al termine di ogni normale visita al sito.
-     */
-    protected static function triggerQueueProcessor()
-    {
-        try {
-            $lastProcessorRun = \Cache::get('email_processor_last_run', 0);
-            $now = time();
-
-            // Avvia solo se non è stato eseguito negli ultimi 30 secondi
-            if (($now - $lastProcessorRun) > 30) {
-                \Cache::put('email_processor_last_run', $now, 60);
-
-                $url = route('job.processEmailQueue');
-                $token = env('JOB_TOKEN');
-                
-                \Log::info("Triggering Queue Processor", ['url' => $url, 'has_token' => !empty($token)]);
-
-                \App\Http\Controllers\JobController::fireAndForgetGet(
-                    $url,
-                    ['token' => $token]
-                );
-
-                EmailLogService::logProcessor('Processore avviato automaticamente');
-            }
-
-        } catch (\Exception $e) {
-            EmailLogService::logError('Trigger Queue Processor', $e);
         }
     }
 

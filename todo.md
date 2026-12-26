@@ -51,3 +51,8 @@
 - [x] Simbolo SVG, cornice + simbolo composti nella build, icone e logo nella barra (`implementationPlan-V-logoHexmire.md`)
 - [ ] Verificare con una build Docker; dopo il deploy riavviare nginx se non rilegge la nuova configurazione
 - [x] Icona della scheda con il logo completo (cornice Hexmire + simbolo)
+
+## Deploy
+- [x] Immagine costruita su GitHub (ghcr.io) e scaricata dalla VM; push di soli `.md` senza deploy
+- [x] Email spedite dal servizio `worker`; rimossi `JobController`, middleware e rotta della coda
+- [ ] Sul server: controllare la tabella `jobs` e `APP_URL`, poi verificare il primo deploy e l'invio di un'email
