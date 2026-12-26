@@ -64,3 +64,4 @@
 - [ ] Dopo il deploy controllare la pagina Statistiche nel browser (grafici e «Dettagli»)
 - [ ] Aggiungere i secret `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` e aggiornare `deploy-image.sh` sul server
 - [x] `bash/all.sh` segue il workflow dopo il push e ne mostra i log (`bash/watch-run.sh`)
+- [x] Modifiche a soli script, workflow o versione: test senza deploy (`.github/needs-deploy.sh`)
