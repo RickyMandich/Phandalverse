@@ -36,13 +36,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # solo script, workflow o documenti: si fanno i test ma non build e deploy
-      - name: Serve un deploy?
-        id: changes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/needs-deploy.sh
-
       - name: Notifica di inizio
         run: |
           bash .github/notify.sh "🧪 test: iniziati"
@@ -84,6 +77,13 @@ jobs:
         if: failure() || cancelled()
         run: |
           bash .github/notify.sh "❌ test: falliti (nessun deploy, online resta la versione precedente)"
+
+      # solo script, workflow o documenti: si fanno i test ma non build e deploy
+      - name: Serve un deploy?
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/needs-deploy.sh
 
   build:
     needs: test
