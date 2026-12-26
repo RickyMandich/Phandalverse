@@ -6,6 +6,8 @@ on:
     # un push che tocca solo file .md non cambia il sito: niente build e deploy
     paths-ignore:
       - '**.md'
+  # per forzare un deploy a mano (vedi .github/needs-deploy.sh)
+  workflow_dispatch:
 
 # un solo deploy alla volta, senza interrompere quello in corso
 concurrency:
@@ -20,12 +22,19 @@ jobs:
   # Se fallisce, build e deploy non partono: sulla VM resta la versione precedente.
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      deploy: ${{ steps.changes.outputs.deploy }}
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       LOG_CHANNEL: 'null'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Notifica di inizio
         run: |
@@ -69,8 +78,16 @@ jobs:
         run: |
           bash .github/notify.sh "❌ test: falliti (nessun deploy, online resta la versione precedente)"
 
+      # solo script, workflow o documenti: si fanno i test ma non build e deploy
+      - name: Serve un deploy?
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/needs-deploy.sh
+
   build:
     needs: test
+    if: needs.test.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
