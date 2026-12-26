@@ -134,3 +134,6 @@ if [ -n "$COMMIT_MESSAGE" ]; then
     CMT_ARGS+=(-m "$COMMIT_MESSAGE")
 fi
 "$SCRIPT_DIR/cmt.sh" "${CMT_ARGS[@]}"
+
+# dopo il push segue il workflow di GitHub Actions e ne mostra i log (Ctrl+C per uscire)
+bash "$SCRIPT_DIR/watch-run.sh"

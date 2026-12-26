@@ -484,3 +484,7 @@ Il logo del sito è la cornice personale (`https://mandich.dev/main-logo.svg`) c
 - Le notifiche del deploy (inizio, riuscito, fallito con vecchia versione online, sito down) le manda `~/scripts/deploy-image.sh` sul server, che legge `~/scripts/telegram.env`.
 - I test usano SQLite: le funzioni MariaDB usate dalle statistiche sono definite in `tests/TestCase.php`.
 - `/admin/statistics`: tabella raggruppata per utente e IP (20 righe per pagina); il pulsante «Dettagli» legge in JSON da `/admin/statistics/details` (ultime 200 richieste della riga nel periodo).
+
+### Seguire il workflow dal terminale
+
+Dopo il push `bash/all.sh` lancia `bash/watch-run.sh`: mostra l'avanzamento di job e step e, quando un job finisce, il suo log (GitHub non fornisce i log in diretta). Esce con errore se il workflow fallisce; Ctrl+C smette di seguirlo senza fermare il deploy. Si può lanciare anche da solo. Serve `gh` autenticato (`gh auth login`); se manca, il commit e il push avvengono comunque.
